@@ -6,6 +6,8 @@
 
 ---
 
+![Typing demo](docs/screenshots/typing-demo.gif)
+
 ## ✨ Features
 
 - 🌐 **Three languages** — Hindi, Punjabi & English layouts
