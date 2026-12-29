@@ -1,3 +1,12 @@
+/* Bundled locally so the app works without internet. */
+@font-face {
+  font-family: "Russo One";
+  src: url("../fonts/RussoOne-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 .completedWordWrong,
 .wordHighlightRed,
 .wordHighlight {
