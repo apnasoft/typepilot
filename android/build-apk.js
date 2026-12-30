@@ -8,7 +8,8 @@ const { spawnSync } = require("child_process");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const ANDROID_SDK = process.env.ANDROID_SDK_ROOT || "C:\\Users\\JS\\AppData\\Local\\Android\\Sdk";
-const JAVA_BIN = path.join(__dirname, "..", "..", "AppData", "Local", "Temp", "opencode", "jdk21", "jdk-21.0.13.1+2", "bin");
+const JAVA_BIN = process.env.JAVA_HOME_BIN
+  || "C:\\Users\\JS\\AppData\\Local\\Temp\\opencode\\jdk21\\jdk-21.0.13.1+2\\bin";
 const JDK_JAVA = path.join(JAVA_BIN, "java.exe");
 const JDK_JAVAC = path.join(JAVA_BIN, "javac.exe");
 const JDK_KEYTOOL = path.join(JAVA_BIN, "keytool.exe");
@@ -36,7 +37,13 @@ function check(name, p) {
 
 function run(cmd, opts = {}) {
   console.log("  $", cmd);
-  const r = spawnSync(cmd, { shell: true, stdio: "inherit", encoding: "utf8", ...opts });
+  const env = {
+    ...process.env,
+    JAVA_HOME: path.join(JAVA_BIN, ".."),
+    PATH: JAVA_BIN + ";" + (process.env.PATH || ""),
+    ...(opts.env || {}),
+  };
+  const r = spawnSync(cmd, { shell: true, stdio: "inherit", encoding: "utf8", ...opts, env });
   if (r.status !== 0) {
     console.error(`❌ Command failed (exit ${r.status}): ${cmd}`);
     process.exit(r.status || 1);
@@ -71,7 +78,9 @@ run(`"${JDK_JAVAC}" -source 17 -target 17 -d "${JAVA_OUT}" -cp "${ANDROID_JAR}" 
 // 2) d8 → classes.dex
 // ------------------------------------------------------------------
 console.log("\n=== Step 2: d8 → classes.dex ===");
-run(`"${D8}" --lib "${ANDROID_JAR}" --min-api 24 --output "${OUT_DIR}" "${JAVA_OUT}"`);
+const CLASSES_JAR = path.join(OUT_DIR, "classes.jar");
+run(`"${JDK_JAR}" cf "${CLASSES_JAR}" -C "${JAVA_OUT}" .`);
+run(`"${D8}" --lib "${ANDROID_JAR}" --min-api 24 --output "${OUT_DIR}" "${CLASSES_JAR}"`);
 const CLASSES_DEX = path.join(OUT_DIR, "classes.dex");
 if (!fs.existsSync(CLASSES_DEX)) { console.error("classes.dex not produced"); process.exit(1); }
 
