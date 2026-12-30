@@ -156,8 +156,9 @@ public class MainActivity extends Activity {
             if (!path.contains(".")) path = "index.html";
         }
         String asset = path.equals("index.html") || path.equals("manifest.webmanifest")
-                || path.equals("service-worker.js") || path.startsWith("css/")
-                || path.startsWith("js/") || path.startsWith("fonts/") || path.startsWith("img/")
+                || path.equals("service-worker.js") || path.equals("native-bridge.js")
+                || path.startsWith("css/") || path.startsWith("js/")
+                || path.startsWith("fonts/") || path.startsWith("img/")
                 ? ASSET_WWW + "/" + path : null;
         if (asset == null) return notFound();
 
