@@ -287,9 +287,9 @@
     pill.id = "__typepilot_kb_pill__";
     pill.textContent = "⌨ Tap to type";
     pill.style.cssText =
-      "position:fixed;right:12px;bottom:14px;z-index:2147483000;background:rgba(37,99,235,.92);" +
-      "color:#fff;padding:10px 16px;border-radius:22px;font:600 14px sans-serif;cursor:pointer;" +
-      "box-shadow:0 2px 10px rgba(0,0,0,.35);";
+      "position:fixed;right:12px;bottom:14px;z-index:3400;background:#16a34a;" +
+      "color:#fff;padding:9px 14px;border-radius:20px;font:600 13px system-ui,sans-serif;cursor:pointer;" +
+      "box-shadow:0 3px 12px rgba(0,0,0,.28);display:none;";
     pill.onclick = function () {
       ta.style.zIndex = "2147483000";
       ta.style.opacity = "1";
@@ -303,5 +303,92 @@
       NATIVE && NATIVE.toast && NATIVE.toast("Keyboard open — start typing");
     };
     document.body.appendChild(pill);
+
+    // Show the "Tap to type" pill only while a typing dialog is open.
+    function syncPill() {
+      var openDialog = document.querySelector(".el-dialog__wrapper:not([style*='display: none']) .el-dialog");
+      if (openDialog) pill.classList.add("tp-show");
+      else pill.classList.remove("tp-show");
+      document.body.classList.toggle("tp-typing", !!openDialog);
+    }
+    setInterval(syncPill, 400);
+    document.addEventListener("click", syncPill, true);
+    syncPill();
+  });
+
+  // ------------------------------------------------------------------
+  // Mobile app shell: hamburger drawer + native "⋮" menu
+  // ------------------------------------------------------------------
+  ready(function () {
+    var navBtn = document.createElement("button");
+    navBtn.id = "tp-nav-btn";
+    navBtn.type = "button";
+    navBtn.setAttribute("aria-label", "Menu");
+    navBtn.textContent = "☰";
+
+    var moreBtn = document.createElement("button");
+    moreBtn.id = "tp-more-btn";
+    moreBtn.type = "button";
+    moreBtn.setAttribute("aria-label", "More options");
+    moreBtn.textContent = "⋮";
+
+    var backdrop = document.createElement("div");
+    backdrop.className = "tp-drawer-backdrop";
+
+    var menu = document.createElement("div");
+    menu.id = "tp-native-menu";
+    menu.innerHTML =
+      '<div class="tp-menu-label">TypePilot Offline</div>' +
+      '<div data-action="import">📂 Import tgurudb.db</div>' +
+      '<div data-action="reset">↺ Reset to Bundled DB</div>' +
+      '<div data-action="refresh">⟳ Reload App</div>' +
+      '<div data-action="about">ℹ About</div>';
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(navBtn);
+    document.body.appendChild(moreBtn);
+    document.body.appendChild(menu);
+
+    function setDrawer(open) {
+      var sider = document.querySelector(".ivu-layout-sider");
+      if (sider) sider.classList.toggle("tp-drawer-open", !!open);
+      backdrop.classList.toggle("tp-show", !!open);
+    }
+    function setMenu(open) {
+      menu.classList.toggle("tp-show", !!open);
+    }
+
+    navBtn.onclick = function (e) {
+      e.stopPropagation();
+      setMenu(false);
+      var sider = document.querySelector(".ivu-layout-sider");
+      setDrawer(!(sider && sider.classList.contains("tp-drawer-open")));
+    };
+    moreBtn.onclick = function (e) {
+      e.stopPropagation();
+      setDrawer(false);
+      setMenu(!menu.classList.contains("tp-show"));
+    };
+    backdrop.onclick = function () { setDrawer(false); };
+    menu.onclick = function (e) {
+      var act = e.target && e.target.getAttribute && e.target.getAttribute("data-action");
+      if (!act) return;
+      setMenu(false);
+      if (act === "import") { NATIVE && NATIVE.importDb && NATIVE.importDb(); }
+      else if (act === "reset") { NATIVE && NATIVE.resetDb && NATIVE.resetDb(); }
+      else if (act === "refresh") { location.reload(); }
+      else if (act === "about") {
+        NATIVE && NATIVE.toast && NATIVE.toast("TypePilot Offline v1.0.0 — 100% local, no internet");
+      }
+    };
+    // Close drawer when a navigation item is chosen.
+    document.addEventListener("click", function (e) {
+      var sider = document.querySelector(".ivu-layout-sider");
+      if (sider && sider.classList.contains("tp-drawer-open") &&
+          sider.contains(e.target) && !navBtn.contains(e.target)) {
+        setTimeout(function () { setDrawer(false); }, 60);
+      }
+      if (!menu.contains(e.target) && !moreBtn.contains(e.target)) setMenu(false);
+    }, false);
   });
 })();

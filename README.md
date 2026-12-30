@@ -142,12 +142,13 @@ All endpoints are exposed under `/api/<endpoint>` and also accept `/api/api/<end
 
 Screenshots live in `docs/screenshots/`:
 
-![Android Home](docs/screenshots/android-home.png)
+Android पर अब एक **dedicated mobile UI** है: स्लाइड-आउट नेविगेशन ड्रॉवर, फुल-विड्थ लेसन कार्ड्स, बड़े टच बटन, कॉम्पैक्ट टाइपिंग स्क्रीन, और `⋮` मेनू (Import DB / Reset DB / Reload)।
 
-| Image | Description |
-|---|---|
-| `android-home.png` | Real Android APK screenshot — dashboard with Gail lessons & "Tap to type" soft-keyboard pill |
-| `typing-demo.gif` | Animated typing demo |
+| Android Home | Navigation Drawer | Typing Screen |
+| --- | --- | --- |
+| ![Home](docs/screenshots/android-home.png) | ![Drawer](docs/screenshots/android-drawer.png) | ![Typing](docs/screenshots/android-typing.png) |
+
+![Animated typing demo](docs/screenshots/typing-demo.gif)
 
 ---
 

@@ -97,9 +97,10 @@ copyRec(path.join(WWW_SRC, "img"), path.join(WWW_STAGE, "img"));
 fs.copyFileSync(path.join(WWW_SRC, "manifest.webmanifest"), path.join(WWW_STAGE, "manifest.webmanifest"));
 fs.copyFileSync(path.join(WWW_SRC, "service-worker.js"), path.join(WWW_STAGE, "service-worker.js"));
 
-// native-bridge.js
-const BRIDGE_SRC = path.join(REPO_ROOT, "android", "app", "src", "main", "assets", "native-bridge.js");
-fs.copyFileSync(BRIDGE_SRC, path.join(WWW_STAGE, "native-bridge.js"));
+// native-bridge.js + Android mobile stylesheet
+const ASSETS_SRC = path.join(REPO_ROOT, "android", "app", "src", "main", "assets");
+fs.copyFileSync(path.join(ASSETS_SRC, "native-bridge.js"), path.join(WWW_STAGE, "native-bridge.js"));
+fs.copyFileSync(path.join(ASSETS_SRC, "typepilot-mobile.css"), path.join(WWW_STAGE, "typepilot-mobile.css"));
 
 // bundled DB
 fs.mkdirSync(path.join(WWW_STAGE, "data"), { recursive: true });
@@ -108,6 +109,10 @@ fs.copyFileSync(DB_SRC, path.join(WWW_STAGE, "data", "tgurudb.db"));
 
 // rewrite index.html: inject <script src="/native-bridge.js"></script> before app bundle
 let indexHtml = fs.readFileSync(path.join(WWW_SRC, "index.html"), "utf8");
+indexHtml = indexHtml.replace(
+  '<link href="css/typepilot-custom607e.css?v=lesson-manager-v6" rel="stylesheet">',
+  '<link href="css/typepilot-custom607e.css?v=lesson-manager-v6" rel="stylesheet">\n<link href="/typepilot-mobile.css" rel="stylesheet">'
+);
 indexHtml = indexHtml.replace(
   '<script src="js/app.25b77aab176d.js?v=typepilot-backspace-highlight-v16"></script>',
   '<script src="/native-bridge.js"></script>\n<script src="js/app.25b77aab176d.js?v=typepilot-backspace-highlight-v16"></script>'

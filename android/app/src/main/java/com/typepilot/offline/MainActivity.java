@@ -158,6 +158,7 @@ public class MainActivity extends Activity {
         }
         String asset = path.equals("index.html") || path.equals("manifest.webmanifest")
                 || path.equals("service-worker.js") || path.equals("native-bridge.js")
+                || path.equals("typepilot-mobile.css")
                 || path.startsWith("css/") || path.startsWith("js/")
                 || path.startsWith("fonts/") || path.startsWith("img/")
                 ? ASSET_WWW + "/" + path : null;
