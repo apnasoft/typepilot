@@ -1,0 +1,7 @@
+# Build outputs and signing keys (never commit these)
+android/output/
+android/debug.keystore
+*.keystore
+*.jks
+*.idsig
+node_modules/
