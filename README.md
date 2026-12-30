@@ -142,15 +142,12 @@ All endpoints are exposed under `/api/<endpoint>` and also accept `/api/api/<end
 
 Screenshots live in `docs/screenshots/`:
 
+![Android Home](docs/screenshots/android-home.png)
+
 | Image | Description |
 |---|---|
-| `home.png` | Dashboard home screen (Tutor table, Gail lessons) |
-| `typing-test.png` | Typing test modal with timer |
-| `results.png` | Performance summary (net speed, accuracy) |
-| `register.png` | Login / register flow |
-| `profile.png` | Profile click attempt |
-
-> Replace `_add screenshot_` placeholders with actual PNG/GIF files from the running browser tab `tab_7498413c-39b8-44a3-b352-2de525e3a073` at `http://localhost:3000/#/dashboard`.
+| `android-home.png` | Real Android APK screenshot — dashboard with Gail lessons & "Tap to type" soft-keyboard pill |
+| `typing-demo.gif` | Animated typing demo |
 
 ---
 

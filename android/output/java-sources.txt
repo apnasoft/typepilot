@@ -1,0 +1,1 @@
+C:\Users\JS\Documents\GitHub\typepilot\android\app\src\main\java\com\typepilot\offline\MainActivity.java

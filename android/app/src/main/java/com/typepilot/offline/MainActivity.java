@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         dbFile = new File(getFilesDir(), "tgurudb.db");
         ensureLocalDb();
 
+        WebView.setWebContentsDebuggingEnabled(true);
         webView = new WebView(this);
         setContentView(webView);
 
@@ -143,9 +144,9 @@ public class MainActivity extends Activity {
         String url = uri.toString();
         if (!url.startsWith(VIRTUAL_ORIGIN + "/")) return null; // let WebView handle (should not happen)
 
-        String path = url.substring(VIRTUAL_ORIGIN.length());
-        int q = path.indexOf('?');
-        if (q >= 0) path = path.substring(0, q);
+        // Use getPath() so query strings and URL fragments (#/dashboard) never leak into the asset path.
+        String path = uri.getPath();
+        if (path == null) return notFound();
         if (path.startsWith("/")) path = path.substring(1);
         if (path.isEmpty()) path = "index.html";
         // SPA routes without extension -> index.html
@@ -324,7 +325,7 @@ public class MainActivity extends Activity {
                         return addPerformance(db, body);
                     case "getlessonperformance": {
                         int uid = userIdForEmail(db, str(body, "email"));
-                        List<Cursor> rows = performanceRows(db, uid, str(body, "lesson_type").trim());
+                        List<PerfRow> rows = performanceRows(db, uid, str(body, "lesson_type").trim());
                         return new ApiResult(200, aggregateStatus(rows));
                     }
                     case "getperformance": {
@@ -507,49 +508,58 @@ public class MainActivity extends Activity {
         return new ApiResult(200, new JSONObject().put("success", true));
     }
 
-    private List<Cursor> performanceRows(SQLiteDatabase db, int uid, String lessonType) {
-        List<Cursor> rows = new ArrayList<>();
+    private static class PerfRow {
+        final String id, cat;
+        final double gross, right, sec;
+        final long updated;
+        PerfRow(String id, String cat, double gross, double right, double sec, long updated) {
+            this.id = id; this.cat = cat; this.gross = gross; this.right = right; this.sec = sec; this.updated = updated;
+        }
+    }
+
+    private List<PerfRow> performanceRows(SQLiteDatabase db, int uid, String lessonType) {
+        List<PerfRow> rows = new ArrayList<>();
         Cursor c = lessonType == null || lessonType.isEmpty()
                 ? db.rawQuery("SELECT lesson_id, lesson_category, gross_chars, right_chars, time_taken_sec, updated_at FROM performances WHERE user_id = ? ORDER BY updated_at ASC, pid ASC", new String[]{String.valueOf(uid)})
                 : db.rawQuery("SELECT lesson_id, lesson_category, gross_chars, right_chars, time_taken_sec, updated_at FROM performances WHERE user_id = ? AND lesson_type = ? ORDER BY updated_at ASC, pid ASC", new String[]{String.valueOf(uid), lessonType});
-        while (c.moveToNext()) rows.add(c);
-        // NOTE: caller must close each cursor in the list
+        try {
+            while (c.moveToNext()) {
+                rows.add(new PerfRow(
+                    c.getString(0),
+                    c.isNull(1) ? "" : c.getString(1),
+                    c.getDouble(2), c.getDouble(3), c.getDouble(4), c.getLong(5)));
+            }
+        } finally {
+            c.close();
+        }
         return rows;
     }
 
-    private JSONArray aggregateStatus(List<Cursor> rows) throws JSONException {
-        // group by (lesson_id string, category)
+    private JSONArray aggregateStatus(List<PerfRow> rows) throws JSONException {
         Map<String, JSONObject> groups = new LinkedHashMap<>();
-        List<double[]> sums = new ArrayList<>();
-        for (Cursor r : rows) {
-            String id = r.getString(0);
-            String cat = r.getString(1);
-            String gkey = id + "|" + cat;
-            JSONObject g = groups.get(gkey);
-            double gross = r.getDouble(2), right = r.getDouble(3), sec = r.getDouble(4);
-            long updated = r.getLong(5);
-            double minutes = sec / 60.0;
-            double net = minutes > 0 ? right / 5.0 / minutes : 0;
-            double grossSpd = minutes > 0 ? gross / 5.0 / minutes : 0;
-            double acc = gross > 0 ? right / gross * 100 : 0;
-            if (g == null) {
-                g = new JSONObject();
-                g.put("lesson_id", id);
-                g.put("lesson_category", cat);
+        Map<String, double[]> sums = new LinkedHashMap<>();
+        for (PerfRow r : rows) {
+            String gkey = r.id + "|" + r.cat;
+            double minutes = r.sec / 60.0;
+            double net = minutes > 0 ? r.right / 5.0 / minutes : 0;
+            double grossSpd = minutes > 0 ? r.gross / 5.0 / minutes : 0;
+            double acc = r.gross > 0 ? r.right / r.gross * 100 : 0;
+            if (!groups.containsKey(gkey)) {
+                JSONObject g = new JSONObject();
+                g.put("lesson_id", r.id);
+                g.put("lesson_category", r.cat);
                 groups.put(gkey, g);
-                sums.add(new double[]{net, grossSpd, acc, updated, 1});
+                sums.put(gkey, new double[]{net, grossSpd, acc, r.updated, 1});
             } else {
-                double[] s = sums.get(indexOfKey(groups, gkey));
+                double[] s = sums.get(gkey);
                 s[0] += net; s[1] += grossSpd; s[2] += acc;
-                s[3] = Math.max(s[3], updated);
+                s[3] = Math.max(s[3], r.updated);
                 s[4] += 1;
             }
         }
-        for (Cursor r : rows) r.close();
         JSONArray arr = new JSONArray();
-        int i = 0;
         for (JSONObject g : groups.values()) {
-            double[] s = sums.get(i++);
+            double[] s = sums.get(g.getString("lesson_id") + "|" + g.getString("lesson_category"));
             g.put("net_speed", (int) Math.round(s[0] / s[4]));
             g.put("gross_speed", (int) Math.round(s[1] / s[4]));
             g.put("accuracy", (int) Math.round(s[2] / s[4]));
@@ -560,36 +570,24 @@ public class MainActivity extends Activity {
         return arr;
     }
 
-    private static int indexOfKey(Map<String, JSONObject> map, String key) {
-        int i = 0;
-        for (String k : map.keySet()) { if (k.equals(key)) return i; i++; }
-        return -1;
-    }
-
     private JSONArray getPerformanceRows(SQLiteDatabase db, int uid, String lessonType) throws JSONException {
-        List<Cursor> rows = performanceRows(db, uid, lessonType);
+        List<PerfRow> rows = performanceRows(db, uid, lessonType);
         Map<String, JSONObject> groups = new LinkedHashMap<>();
         Map<String, double[]> sums = new LinkedHashMap<>();
-        for (Cursor r : rows) {
-            String id = r.getString(0);
-            String cat = r.getString(1);
-            String gkey = id + "|" + cat;
-            JSONObject g = groups.get(gkey);
-            double gross = r.getDouble(2), right = r.getDouble(3), sec = r.getDouble(4);
-            long updated = r.getLong(5);
-            if (g == null) {
-                g = new JSONObject();
-                g.put("lesson_id", id);
-                g.put("lesson_category", cat);
+        for (PerfRow r : rows) {
+            String gkey = r.id + "|" + r.cat;
+            if (!groups.containsKey(gkey)) {
+                JSONObject g = new JSONObject();
+                g.put("lesson_id", r.id);
+                g.put("lesson_category", r.cat);
                 groups.put(gkey, g);
-                sums.put(gkey, new double[]{gross, right, sec, updated, 1});
+                sums.put(gkey, new double[]{r.gross, r.right, r.sec, r.updated, 1});
             } else {
                 double[] s = sums.get(gkey);
-                s[0] += gross; s[1] += right; s[2] += sec;
-                s[3] = Math.max(s[3], updated); s[4]++;
+                s[0] += r.gross; s[1] += r.right; s[2] += r.sec;
+                s[3] = Math.max(s[3], r.updated); s[4]++;
             }
         }
-        for (Cursor r : rows) r.close();
         JSONArray arr = new JSONArray();
         for (Map.Entry<String, JSONObject> e : groups.entrySet()) {
             JSONObject g = e.getValue();

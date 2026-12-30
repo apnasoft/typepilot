@@ -4,6 +4,8 @@
     android:versionCode="1"
     android:versionName="1.0">
 
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+
     <!-- No INTERNET permission: TypePilot runs 100% offline from bundled assets. -->
     <uses-permission android:name="android.permission.INTERNET" />
 

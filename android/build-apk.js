@@ -138,7 +138,7 @@ run(`"${JDK_JAR}" uf "${BASE_APK}" -C "${STAGE}" .`, { cwd: STAGE });
 // 6) zipalign
 // ------------------------------------------------------------------
 console.log("\n=== Step 6: zipalign ===");
-run(`"${ZIPALIGN}" -v -f 4 "${BASE_APK}" "${ALIGNED_APK}"`);
+run(`"${ZIPALIGN}" -f 4 "${BASE_APK}" "${ALIGNED_APK}"`);
 
 // ------------------------------------------------------------------
 // 7) Sign
@@ -149,7 +149,7 @@ if (!fs.existsSync(KEYSTORE)) {
 }
 run(`"${APKSIGNER}" sign --ks "${KEYSTORE}" --ks-key-alias androiddebugkey --ks-pass pass:${STOREPASS} --key-pass pass:${KEYPASS} --out "${ALIGNED_APK}.signed" "${ALIGNED_APK}"`);
 fs.renameSync(`${ALIGNED_APK}.signed`, ALIGNED_APK);
-run(`"${ZIPALIGN}" -v -c 4 "${ALIGNED_APK}"`);
+run(`"${ZIPALIGN}" -c 4 "${ALIGNED_APK}"`);
 
 console.log("\n✅ APK ready:", ALIGNED_APK);
 console.log("   Size:", fs.statSync(ALIGNED_APK).size.toLocaleString(), "bytes");
